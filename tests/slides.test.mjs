@@ -66,8 +66,8 @@ test('the text is true for small, equal and incomplete numbers', () => {
   assert.match(slide('Two halves', minimum, { days: [...flat(1, 181), ...flat(9, 10)], complete: true }), /You started the year fast/);
   assert.doesNotMatch(slide('Two halves', minimum, { days: [...flat(10, 181), ...flat(8, 184)] }), /dark square/);
   assert.match(slide('Two halves', minimum, { days: [...flat(10, 181), ...flat(2, 184)] }), /dark square/);
-  assert.match(slide('Private and public', minimum, { days: flat(8), priv: 2791 }), /Over 99% of your work was private.*The public one is bright.*#56d364/s);
-  assert.match(slide('Private and public', minimum, { days: flat(8), priv: 1 }), /Under 1% of your work was private.*#5f6b7a/s);
+  assert.match(slide('Private and public', minimum, { days: flat(8), priv: 2791 }), /Over 99% of your work was private.*#8dd6ff.*2,791 private contributions.*1 public contribution</s);
+  assert.match(slide('Private and public', minimum, { days: flat(8), priv: 1 }), /Under 1% of your work was private.*#56d364.*1 private contribution<.*2,791 public contributions/s);
   assert.match(slide('Languages', minimum, { commits: 120 }), /67% of your commits were in mainly Go/);
   assert.match(slide('Languages', minimum, {}), /All your commits/);
   assert.match(slide('Features and fixes', minimum, {}), /equal numbers/);
@@ -181,9 +181,9 @@ test('explains the two colours of the reviews', () => {
   assert.doesNotMatch(slide('Reviews', minimum), /colour changes/);
 });
 
-test('private squares can be seen on their background', () => {
+test('private and public squares can be seen on their background', () => {
   const { bg } = SLIDES.find(s => s.id === 'Private and public');
-  const dim = slide('Private and public', minimum).match(/#[0-9a-f]{6}/g).filter(c => c !== bg && c !== '#56d364' && c !== '#f0f6fc');
+  const dim = slide('Private and public', minimum).match(/#[0-9a-f]{6}/g).filter(c => c !== bg && c !== '#f0f6fc');
   assert.ok(dim.length && dim.every(c => contrast(c, bg) >= 3));
 });
 

@@ -39,6 +39,8 @@ function block(n, w, h, color, { maxCell = 12, way = 'up', delay, time } = {}) {
   return wipe(way, sheet(cells, cols, rows, `width:${w}cqw`), delay, time, way === 'left' || way === 'right' ? cols : rows);
 }
 
+const hundred = color => sheet(Array.from({ length: 100 }, (_, i) => [i % 10, Math.floor(i / 10), color(i)]).filter(c => c[2]), 10, 10, 'width:76cqw');
+
 const title = (text, { size = 9.6, how = 'rise', delay = .1, style = '' } = {}) => `<h2 class="${how}" style="font-size:${size}cqw;${style}">${text.split(' ').map((word, i) => `<span style="--d:${(delay + i * .035).toFixed(2)}s">${word}</span>`).join(' ')}</h2>`;
 const number = (n, size, how = 'pop', delay = .15) => `<div class="n ${how}" style="font-size:${size}cqw;--d:${delay.toFixed(2)}s"><!--p--><span aria-hidden="true" data-n="${n}">${num(n)}</span><!--/p--><span class="final">${num(n)}</span></div>`;
 const note = (text, delay = .7, style = '') => `<p class="c in" style="--d:${delay.toFixed(2)}s;${style}">${text}</p>`;
@@ -158,7 +160,6 @@ function yearStrip(d, { days, level, topMonth } = d) {
   return picture(`<div class="strip">${MONTHS.map(month).join('')}${wipe('down', sheet(cells, 7, rows, 'height:100%'), .2, 1.3)}</div>`);
 }
 
-const PRIVATE = '#5f6b7a';
 const REVEAL = 2.4;
 const cardLayouts = d => [d.publicOnly ? d.commits ? 'Clock' : 'Facts' : 'Calendar', 'Headline', 'Personality'];
 const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -212,9 +213,12 @@ const SLIDES = [
   } },
 
   { id: 'Private and public', calendar: true, bg: '#0d1117', fg: '#f0f6fc', via: 'fade', energy: 1, when: d => !d.priv || d.priv === d.total ? 'All contributions have the same visibility.' : '', html(d) {
-    const u = unitFor(d.total, 2000), n = Math.round(d.total / u), p = between(Math.round(d.priv / u), 1, n - 1), open = d.total - d.priv;
-    return `${title(`${upper(share(d.priv, d.total))}% of your work was private.`)}${note(`${unitText(u, 'contribution')} <b>${open === 1 ? 'The public one is bright.' : `The ${num(open)} public ones are bright.`}</b>`, .5, 'margin-top:3cqw')}${air()}
-    ${picture(`<div class="over">${block(n, 84, 100, i => i < p && PRIVATE, { way: 'down', time: .8 })}<div class="f glow">${block(n, 84, 100, i => i >= p && '#56d364', { way: 'up', delay: .6, time: .9 })}</div></div>`)}`;
+    const p = between(pct(d.priv, d.total), 1, 99), closed = '#56d364', open = '#8dd6ff';
+    const key = (color, n, kind, delay) => `<div class="key in" style="--d:${delay}s">${picture(`<i style="background:${color}"></i>`)}<p>${pl(n, `${kind} contribution`)}</p></div>`;
+    return `${title(`${upper(share(d.priv, d.total))}% of your work was private.`)}${air()}
+    ${picture(`<div class="over">${wipe('down', hundred(i => i < p && closed), .3, .9, 10)}<div>${wipe('up', hundred(i => i >= p && open), .9, .6, 10)}</div></div>`)}
+    ${key(closed, d.priv, 'private', .6)}${key(open, d.total - d.priv, 'public', 1)}
+    ${note('Contributions are commits, pull requests, reviews and issues. Each square is about 1%.', 1.3, 'margin-top:4cqw;color:#9da7b3')}`;
   } },
 
   { id: 'Biggest day', calendar: true, bg: '#ff80d2', fg: '#101411', via: 'up', energy: 4, when: d => d.max < 5 ? 'No day has 5 or more contributions.' : '', html(d) {
@@ -271,7 +275,6 @@ const SLIDES = [
 
   { id: 'Work with AI', bg: '#dbbffd', fg: '#101411', via: 'grow', energy: 3, when: d => !d.ai || d.ai.n < 5 ? 'Fewer than 5 commits name an AI co-author.' : '', html(d) {
     const p = d.ai.n === d.commits ? 100 : between(pct(d.ai.n, d.commits), 1, 99), part = share(d.ai.n, d.commits);
-    const hundred = color => sheet(Array.from({ length: 100 }, (_, i) => [i % 10, Math.floor(i / 10), color(i)]).filter(c => c[2]), 10, 10, 'width:76cqw');
     return `${title(aiTitle(d.ai.n / d.commits))}${air('left', ['#5b21c9', '#ffffff', '#c3a0ee'])}
     ${picture(`<div class="over pop" style="--d:.15s">${hundred(() => '#c3a0ee')}<div>${wipe('down', hundred(i => i < p && '#5b21c9'), .4, 1, 10)}</div></div>`)}
     ${note(d.ai.n === d.commits ? 'Every commit names an AI co-author.' : `${upper(part)} of every 100 commits ${part === '1' ? 'names' : 'name'} an AI co-author.`, .5, 'font-weight:700;font-size:6cqw;line-height:1.15;margin-top:5cqw')}${note(`${d.ai.tools.slice(0, 3).map(([n, c]) => `${esc(n)}: ${num(c)}`).join('. ')}.`, 1, 'margin-top:2cqw')}`;

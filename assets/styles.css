@@ -52,6 +52,8 @@ h2 span,.from-left span,.from-side span{display:inline-block;max-width:100%}
 .sheet{display:block}
 .sheet path{stroke-width:.18;stroke-linejoin:round}
 .over{position:relative}
+.key{display:flex;gap:2.6cqw;margin-top:3cqw;font-size:5cqw;line-height:1.2;font-weight:700}
+.key i{display:block;width:4.4cqw;height:4.4cqw;margin-top:.8cqw;border-radius:18%}
 .over>div:last-child:not(:first-child){position:absolute;inset:0}
 .wipe{overflow:hidden;width:fit-content}
 .wipe.up{--fy:101%}.wipe.down{--fy:-101%}.wipe.left{--fx:-101%}.wipe.right{--fx:101%}
@@ -150,7 +152,6 @@ h2 span,.from-left span,.from-side span{display:inline-block;max-width:100%}
 .react.answer{animation:pop .42s both cubic-bezier(.3,1.5,.5,1);--d:0s;transform-origin:0 50%}
 .f{animation:drift var(--t) ease-in-out infinite alternate}
 .star{animation:twinkle var(--t) var(--d) ease-in-out infinite alternate}
-.glow{animation:glow 1.8s 1.8s ease-in-out infinite alternate}
 
 .front.grow{animation:arrive-grow .42s both cubic-bezier(.3,.7,.2,1)}
 .front.up{animation:arrive-up .42s both cubic-bezier(.2,.8,.2,1)}
@@ -177,7 +178,6 @@ h2 span,.from-left span,.from-side span{display:inline-block;max-width:100%}
 @keyframes burst{0%{opacity:0;transform:scale(.2)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
 @keyframes drift{from{transform:rotate(var(--r))}to{transform:translate(var(--x),var(--y)) rotate(calc(var(--r)*-1))}}
 @keyframes twinkle{from{opacity:0}to{opacity:.85}}
-@keyframes glow{to{opacity:.84}}
 @keyframes arrive-grow{from{transform:scale(.16,.09);border-radius:30%}}
 @keyframes arrive-up{from{transform:translateY(100%)}}
 @keyframes arrive-side{from{transform:translateX(100%)}}
