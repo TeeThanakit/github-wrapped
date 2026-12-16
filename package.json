@@ -1,0 +1,16 @@
+{
+  "name": "github-wrapped",
+  "version": "1.0.0",
+  "description": "Your year on GitHub as a story, private work included. Runs on your computer.",
+  "keywords": ["github", "wrapped", "year-in-review", "recap", "github-cli", "contributions", "statistics", "agent-skill", "cli"],
+  "homepage": "https://github.com/TeeThanakit/github-wrapped#readme",
+  "bugs": "https://github.com/TeeThanakit/github-wrapped/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/TeeThanakit/github-wrapped.git" },
+  "license": "MIT",
+  "author": "TeeThanakit",
+  "type": "module",
+  "bin": { "github-wrapped": "scripts/wrapped.mjs" },
+  "files": ["scripts", "assets", "SKILL.md"],
+  "engines": { "node": ">=18.3" },
+  "scripts": { "test": "node --test" }
+}
