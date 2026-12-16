@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src blob: data:">
+<title>GitHub Wrapped {{year}}</title>
+<!-- Mona Sans font: Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans). SIL Open Font License 1.1, https://openfontlicense.org -->
+<style>
+@font-face{font-family:"Mona Sans";font-weight:200 900;src:url(data:font/woff2;base64,{{latinExt}}) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Mona Sans";font-weight:200 900;src:url(data:font/woff2;base64,{{latin}}) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+{{styles}}
+</style>
+</head>
+<body>
+<main id="main" class="cover">
+<h1 class="hide">GitHub Wrapped {{year}}</h1>
+<div id="stage" tabindex="-1" role="region" aria-label="Story"><div id="front" class="layer front"></div><div id="back" class="layer back"></div></div>
+<div id="top">
+<div id="progress" aria-hidden="true"></div>
+<div id="controls"><button type="button" id="pause"></button><button type="button" id="sound"></button></div>
+</div>
+<p id="live" class="hide" aria-live="polite"></p>
+<button type="button" id="prev" aria-label="Previous slide">&#8592;</button>
+<button type="button" id="next" aria-label="Next slide">&#8594;</button>
+</main>
+<div id="around" aria-hidden="true"><i class="f" style="left:-4%;top:8%;width:21vh;--r:8deg;--t:17s;--x:12%;--y:18%"></i><i class="f" style="left:17%;top:52%;width:12vh;--r:-12deg;--t:13s;--x:-14%;--y:-20%"></i><i class="f" style="left:5%;top:72%;width:34vh;--r:14deg;--t:19s;--x:9%;--y:-10%"></i><i class="f" style="left:73%;top:-7%;width:30vh;--r:-9deg;--t:18s;--x:-8%;--y:12%"></i><i class="f" style="left:90%;top:38%;width:24vh;--r:11deg;--t:15s;--x:-16%;--y:8%"></i><i class="f" style="left:76%;top:76%;width:13vh;--r:-16deg;--t:12s;--x:14%;--y:-18%"></i></div>
+<script type="application/json" id="story">{{story}}</script>
+<script>{{code}}</script>
+</body>
+</html>
