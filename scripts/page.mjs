@@ -17,6 +17,7 @@ export function buildPage(story, { hideNames = false } = {}) {
   const safe = { ...story, langs: story.langs.map(l => ({ ...l, color: safeColor(l.color) })) };
   const parts = {
     year: story.year,
+    icon: read('icon.svg', 'base64'),
     latin: read('fonts/mona-sans-latin.woff2', 'base64'),
     latinExt: read('fonts/mona-sans-latin-ext.woff2', 'base64'),
     styles: read('styles.css', 'utf8'),

@@ -8,7 +8,7 @@ const storyIn = html => JSON.parse(html.match(/<script type="application\/json" 
 test('makes one file that needs no network', () => {
   const html = buildPage(busy);
   assert.doesNotMatch(html, /\{\{\w+\}\}/);
-  assert.doesNotMatch(html, /(src|href)="|url\((?!data:)|@import|fetch\(/);
+  assert.doesNotMatch(html, /(src|href)="(?!data:)|url\((?!data:)|@import|fetch\(/);
   assert.deepEqual([...html.matchAll(/http-equiv="Content-Security-Policy" content="([^"]*)"/g)].map(m => m[1]),
     ["default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src blob: data:"]);
   for (const part of ['const SLIDES', 'function drawCard', 'function createMusic', '<h1 class="hide">GitHub Wrapped 2026</h1>']) assert.ok(html.includes(part), part);
@@ -44,4 +44,9 @@ test('hidden names leave out the owner of a public repository, who can be the te
   const html = buildPage(story, { hideNames: true });
   assert.ok(html.includes('"thesis"'));
   assert.ok(!html.includes('kim-example'));
+});
+
+test('the browser tab has its own icon, inside the file', () => {
+  const icon = buildPage(busy).match(/<link rel="icon" href="data:image\/svg\+xml;base64,([^"]+)">/);
+  assert.match(Buffer.from(icon[1], 'base64').toString(), /^<svg .*<\/svg>\s*$/s);
 });
