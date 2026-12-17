@@ -166,7 +166,6 @@ test('a half with no contributions has no square and true text', () => {
 test('says what one square is on a very big day', () => {
   assert.doesNotMatch(slide('Biggest day', minimum, { days: [400, 1] }), /Each square/);
   assert.match(slide('Biggest day', minimum, { days: [401, 1] }), /Each square is 2 contributions/);
-  assert.match(slide('Compared with last year', minimum, { days: [900_000] }), /Each square is 5,000 contributions/);
 });
 
 test('zero features or fixes draw no square', () => {
@@ -176,9 +175,24 @@ test('zero features or fixes draw no square', () => {
   assert.equal(squares({ feat: 20, fix: 0, labelled: 20 }), 1);
 });
 
-test('explains the two colours of the reviews', () => {
-  for (const people of [[2, 2], [900, 300, 2, 1]]) assert.match(slide('Reviews', minimum, { reviews: { n: people.reduce((a, b) => a + b), people } }), /colour changes/);
-  assert.doesNotMatch(slide('Reviews', minimum), /colour changes/);
+test('the reviews name both colours, and use one colour when nobody is first', () => {
+  const reviews = people => slide('Reviews', minimum, { reviews: { n: people.reduce((a, b) => a + b), people } });
+  const squares = (html, color) => [...html.matchAll(/<path fill="(#\w+)"[^>]* d="([^"]*)"/g)].filter(p => p[1] === color).reduce((n, p) => n + p[2].split('M').length - 1, 0);
+  for (const [people, white, words] of [
+    [[3, 1], 3, '3 for one person 1 for the other person'],
+    [[2600, 900, 400], 260, '2,600 for one person 1,300 for the other 2 people'],
+    [[2, ...Array(599).fill(1)], 1, '2 for one person 599 for the other 599 people'],
+    [[4999, 1], 499, '4,999 for one person 1 for the other person'],
+  ]) {
+    const html = reviews(people);
+    assert.equal(squares(html, '#ffffff'), white);
+    assert.ok(squares(html, '#000000') > 0);
+    assert.ok(spoken(html).endsWith(words), spoken(html));
+  }
+  for (const people of [[24], [2, 2]]) {
+    assert.equal(squares(reviews(people), '#ffffff'), 0);
+    assert.ok(spoken(reviews(people)).endsWith('pull requests reviewed'));
+  }
 });
 
 test('private and public squares can be seen on their background', () => {
@@ -266,6 +280,60 @@ test('without merged pull requests, the opened ones come first', () => {
 });
 
 test('says when other words than "feat" and "fix" were counted', () => {
-  assert.match(slide('Features and fixes', minimum), /Based on "feat" and "fix" labels\./);
-  assert.match(slide('Features and fixes', minimum, { types: { ...minimum.types, mixed: true } }), /Based on labels such as "feat" and "fix"\./);
+  assert.match(slide('Features and fixes', minimum), /Based on "feat" and "fix" commit labels\./);
+  assert.match(slide('Features and fixes', minimum, { types: { ...minimum.types, mixed: true } }), /Based on commit labels such as "feat" and "fix"\./);
+});
+
+test('last year names what it counts, for a year so far and a complete year', () => {
+  const last = { total: 254, streak: 1, active: 9 }, text = over => spoken(slide('Compared with last year', minimum, { last, ...over }));
+  assert.match(text(), /contributions in 2025 .*contributions in 2026 so far Longest streak: 1 day in 2025, \d+ days? in 2026\.$/);
+  assert.match(text({ complete: true }), /contributions in 2026 Longest/);
+  assert.doesNotMatch(text(), /Each square/);
+});
+
+test('the pull request squares show a small part, and explain the colours only when there are two', () => {
+  const pulls = (opened, merged) => {
+    const html = slide('Pull requests', minimum, { prs: { opened, merged, open: 0, best: null } });
+    const paths = [...html.matchAll(/<path fill="(#\w+)"[^>]* d="([^"]*)"/g)], count = color => paths.filter(p => p[1] === color).reduce((n, p) => n + p[2].split('M').length - 1, 0);
+    return { text: spoken(html), bright: count('#5fed83'), all: count('#08572b') };
+  };
+  for (const [opened, merged] of [[2000, 1], [2000, 1999], [2000, 900], [3, 2]]) {
+    const { text, bright, all } = pulls(opened, merged);
+    assert.ok(bright > 0 && bright < all, `${merged} of ${opened}`);
+    assert.match(text, /Bright squares are merged\.$/);
+  }
+  const { text, bright, all } = pulls(2000, 2000);
+  assert.equal(bright, all);
+  assert.doesNotMatch(text, /Bright|Each square/);
+});
+
+test('the teammate slide says who reviewed for whom', () => {
+  for (const [login, name] of [['kim-example', '@kim-example'], [null, 'a teammate']]) {
+    const text = spoken(slide('Closest teammate', minimum, { mate: { login, you: 1200, them: 3 } }));
+    assert.ok(text.endsWith(`You and ${name} 1,200 you reviewed for them 3 they reviewed for you These are pull requests you reviewed for each other.`), text);
+  }
+});
+
+test('when two blocks are compared, the larger number is never the smaller block', () => {
+  const sizes = html => [...html.matchAll(/class="sheet" viewBox="0 0 ([\d.]+) ([\d.]+)"/g)].map(m => [Number(m[1]), Number(m[2])]).slice(-2);
+  const pairs = [[182, 165], [165, 182], [250, 1], [249, 200], [2400, 1900]];
+  for (const [a, b] of pairs) {
+    const views = [slide('Closest teammate', minimum, { mate: { login: 'pat', you: a, them: Math.max(3, b) } }), slide('Compared with last year', minimum, { days: [b], last: { total: Math.max(10, a), streak: 1, active: 1 } })];
+    for (const html of views) {
+      const [[w1, h1], [w2, h2]] = sizes(html);
+      if (Math.min(a, b) > 20) assert.equal(w1, w2, `${a} and ${b}`);
+      assert.ok(a > b ? h1 >= h2 : h2 >= h1, `${a} and ${b}`);
+    }
+  }
+});
+
+test('top repositories, features and fixes say what they count, with squares of one size', () => {
+  const types = (feat, fix, mixed = false) => slide('Features and fixes', minimum, { commits: feat + fix, types: { feat, fix, labelled: feat + fix, mixed } });
+  for (const [feat, fix] of [[402, 988], [19, 1], [300, 301], [9000, 40]]) {
+    const widths = [...types(feat, fix).matchAll(/class="sheet" viewBox="0 0 ([\d.]+)/g)].map(m => m[1]).slice(-2);
+    assert.equal(widths[0], widths[1], `${feat} and ${fix}`);
+  }
+  assert.ok(spoken(types(30, 20)).endsWith('Based on "feat" and "fix" commit labels.'));
+  assert.ok(spoken(types(30, 20, true)).endsWith('Based on commit labels such as "feat" and "fix".'));
+  assert.ok(spoken(slide('Top repositories', busy)).endsWith('60 Your commits in each repository.'));
 });

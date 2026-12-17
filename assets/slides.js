@@ -31,10 +31,11 @@ function sheet(cells, cols, rows, size) {
 }
 const wipe = (way, html, delay = .2, time = .9, steps = 0) => `<div class="wipe ${way}" style="--d:${delay.toFixed(2)}s;--t:${time}s${steps ? `;--e:steps(${steps})` : ''}"><div>${html}</div></div>`;
 
-function block(n, w, h, color, { maxCell = 12, way = 'up', delay, time } = {}) {
+// Blocks that are compared get the same "most", so their squares have the same size.
+function block(n, w, h, color, { maxCell = 12, way = 'up', delay, time, most = n } = {}) {
   if (!n) return '';
   let cols = Math.max(1, Math.ceil(w / maxCell));
-  while (Math.ceil(n / cols) * (w / cols) > h) cols++;
+  while (Math.ceil(most / cols) * (w / cols) > h) cols++;
   const rows = Math.ceil(n / cols), cells = Array.from({ length: n }, (_, i) => [i % cols, Math.floor(i / cols), color(i)]).filter(c => c[2]);
   return wipe(way, sheet(cells, cols, rows, `width:${w}cqw`), delay, time, way === 'left' || way === 'right' ? cols : rows);
 }
@@ -57,6 +58,7 @@ const DRIFTS = {
 };
 const air = (kind, colors, style = '') => `<!--p--><div class="space" style="${style}" aria-hidden="true">${kind ? DRIFTS[kind].map(([x, y, size, color, turn, time, dx, dy]) =>
   `<i${time ? ' class="f"' : ''} style="left:${x}%;top:${y}%;width:min(${size}cqh,${(size * .6).toFixed(1)}cqw);background:${colors[color]};--r:${turn}deg;--t:${time}s;--x:${dx}%;--y:${dy}%"></i>`).join('') : ''}</div><!--/p-->`;
+const key = (color, text, delay) => `<div class="key in" style="--d:${delay}s">${picture(`<i style="background:${color}"></i>`)}<p>${text}</p></div>`;
 const burst = (n, colors, style, look = '') => `<div class="burst ${look}" style="${style}">${Array.from({ length: n }, (_, i) => {
   const angle = i / n * 2 * Math.PI + i % 3 * .2, far = 34 + i * 7 % 5 * 9;
   return `<i style="width:${(3 + i * 5 % 4 * 1.9).toFixed(1)}cqw;background:${colors[i % colors.length]};--x:${(Math.cos(angle) * far).toFixed(1)}cqw;--y:${(Math.sin(angle) * far * 1.3).toFixed(1)}cqw;--r:${i * 67 % 180 - 90}deg"></i>`;
@@ -195,10 +197,10 @@ const SLIDES = [
 
   { id: 'Compared with last year', calendar: true, label: 'Last year', bg: '#8dd6ff', fg: '#101411', via: 'up', energy: 3, when: d => !d.last || d.last.total < 10 ? 'There is not enough activity last year to compare.' : '', html(d) {
     const u = unitFor(Math.max(d.total, d.last.total), 200), r = d.total / d.last.total;
-    const col = (n, y, c, delay) => `<div class="col">${picture(block(Math.max(1, Math.round(n / u)), 40, 74, () => c, { maxCell: 4, delay, time: .7 }))}${number(n, fit(num(n), 10, 40), 'pop', delay + .3)}${note(y, delay + .4)}</div>`;
+    const col = (n, y, c, delay) => `<div class="col">${picture(block(Math.max(1, Math.round(n / u)), 40, 74, () => c, { maxCell: 4, delay, time: .7, most: Math.round(Math.max(d.total, d.last.total) / u) }))}${number(n, fit(num(n), 10, 40), 'pop', delay + .3)}${note(y, delay + .4)}</div>`;
     return `${title(r >= 1.5 ? `${times(r)} times last year's total.` : r >= 1.02 ? `${pct(d.total - d.last.total, d.last.total)}% more than last year.` : r > .98 ? 'About the same as last year.' : d.complete ? 'A quieter year than the last one.' : `${d.year} so far, next to all of ${d.year - 1}.`)}${air('right', ['#ffffff', '#0040a7', '#101411'])}
-    <div class="two">${col(d.last.total, d.year - 1, '#0040a7', .2)}${col(d.total, d.complete ? d.year : `${d.year} so far`, '#101411', .55)}</div>
-    ${note(`${unitText(u, 'contribution')} Longest streak: ${pl(d.last.streak, 'day')} then, ${pl(d.streak, 'day')} now.`, 1.1, 'margin-top:4cqw')}`;
+    <div class="two">${col(d.last.total, `contributions<br>in ${d.year - 1}`, '#0040a7', .2)}${col(d.total, `contributions<br>in ${d.year}${d.complete ? '' : ' so far'}`, '#101411', .55)}</div>
+    ${note(`Longest streak: ${pl(d.last.streak, 'day')} in ${d.year - 1}, ${pl(d.streak, 'day')} in ${d.year}.`, 1.1, 'margin-top:4cqw')}`;
   } },
 
   { id: 'Two halves', calendar: true, bg: '#5b21c9', fg: '#ffffff', via: 'grow', energy: 3, when: d => d.total < 50 ? 'There are fewer than 50 contributions.' : d.days.length <= HALF_YEAR(d.year) ? 'The second half of the year has not started.' : '', html(d) {
@@ -214,10 +216,9 @@ const SLIDES = [
 
   { id: 'Private and public', calendar: true, bg: '#0d1117', fg: '#f0f6fc', via: 'fade', energy: 1, when: d => !d.priv || d.priv === d.total ? 'All contributions have the same visibility.' : '', html(d) {
     const p = between(pct(d.priv, d.total), 1, 99), closed = '#56d364', open = '#8dd6ff';
-    const key = (color, n, kind, delay) => `<div class="key in" style="--d:${delay}s">${picture(`<i style="background:${color}"></i>`)}<p>${pl(n, `${kind} contribution`)}</p></div>`;
     return `${title(`${upper(share(d.priv, d.total))}% of your work was private.`)}${air()}
     ${picture(`<div class="over">${wipe('down', hundred(i => i < p && closed), .3, .9, 10)}<div>${wipe('up', hundred(i => i >= p && open), .9, .6, 10)}</div></div>`)}
-    ${key(closed, d.priv, 'private', .6)}${key(open, d.total - d.priv, 'public', 1)}
+    ${key(closed, pl(d.priv, 'private contribution'), .6)}${key(open, pl(d.total - d.priv, 'public contribution'), 1)}
     ${note('Contributions are commits, pull requests, reviews and issues. Each square is about 1%.', 1.3, 'margin-top:4cqw;color:#9da7b3')}`;
   } },
 
@@ -257,7 +258,7 @@ const SLIDES = [
   { id: 'Top repositories', bg: '#0d1117', fg: '#f0f6fc', via: 'side', energy: 3, when: d => d.repoCount < 2 ? 'There is only one repository.' : '', html(d) {
     const top = d.repos, u = unitFor(top[0].c, 60), name = r => r.n.split('/').pop();
     const row = (r, i) => `<div><div class="repo from-left"><span class="cut" style="--d:${(.2 + i * .1).toFixed(1)}s">${esc(name(r))}</span> <span style="--d:${(.2 + i * .1).toFixed(1)}s">${num(r.c)}</span></div>${picture(block(Math.max(1, Math.round(r.c / u)), 84, 9, () => LV[i ? 3 : 4], { maxCell: 2.8, way: 'left', delay: .3 + i * .1, time: .7 }))}</div>`;
-    return `${title(`You committed to ${num(d.repoCount)} repositories.`)}${air('left', ['#2ea043', '#56d364', '#196c2e'])}<div class="repos">${top.map(row).join('')}</div>${note(unitText(u, 'commit'), 1.1, 'margin-top:5cqw;color:#9da7b3')}`;
+    return `${title(`You committed to ${num(d.repoCount)} repositories.`)}${air('left', ['#2ea043', '#56d364', '#196c2e'])}<div class="repos">${top.map(row).join('')}</div>${note('Your commits in each repository.', 1.1, 'margin-top:5cqw;color:#9da7b3')}`;
   } },
 
   { id: 'Languages', bg: '#0d1117', bare: true, via: 'up', energy: 4, fg: d => ink(d.langs[0].color), when: d => !d.langs.length ? 'No repository has a main language.' : '', html(d) {
@@ -268,9 +269,9 @@ const SLIDES = [
   } },
 
   { id: 'Features and fixes', bg: '#f2f5f3', fg: '#101411', via: 'side', energy: 4, when: d => !d.labelsUsed || d.types.feat + d.types.fix < 20 ? 'Few commit messages use labels such as "feat" and "fix".' : '', html(d) {
-    const { feat, fix } = d.types, all = feat + fix, u = unitFor(all, 600);
-    const part = (n, label, c, way, delay) => `<div>${picture(block(n && Math.max(1, Math.round(n / u)), 84, 72 * Math.max(.1, n / all), () => c, { maxCell: 5, way, delay, time: .8 }))}<p class="${way === 'left' ? 'from-left' : 'from-side'}" style="font-weight:700;font-size:6cqw;margin-top:2cqw"><span style="--d:${delay + .2}s">${num(n)} ${label}</span></p></div>`;
-    return `${title(feat === fix ? 'You built and fixed in equal numbers.' : feat > fix ? 'You built more than you fixed.' : 'You fixed more than you built.')}${air('steps', ['#5fed83', '#da7210', '#08872b'])}<div class="parts">${part(feat, feat === 1 ? 'feature' : 'features', '#08872b', 'left', .2)}${part(fix, fix === 1 ? 'fix' : 'fixes', '#da7210', 'right', .45)}</div>${note(`${unitText(u, 'commit')} ${d.types.mixed ? 'Based on labels such as "feat" and "fix".' : 'Based on "feat" and "fix" labels.'}`, 1.1, 'margin-top:4cqw')}`;
+    const { feat, fix } = d.types, all = feat + fix, big = Math.max(feat, fix), u = unitFor(all, 600);
+    const part = (n, label, c, way, delay) => `<div>${picture(block(n && Math.max(1, Math.round(n / u)), 84, 72 * big / all, () => c, { maxCell: 5, way, delay, time: .8, most: Math.round(big / u) }))}<p class="${way === 'left' ? 'from-left' : 'from-side'}" style="font-weight:700;font-size:6cqw;margin-top:2cqw"><span style="--d:${delay + .2}s">${num(n)} ${label}</span></p></div>`;
+    return `${title(feat === fix ? 'You built and fixed in equal numbers.' : feat > fix ? 'You built more than you fixed.' : 'You fixed more than you built.')}${air('steps', ['#5fed83', '#da7210', '#08872b'])}<div class="parts">${part(feat, feat === 1 ? 'feature' : 'features', '#08872b', 'left', .2)}${part(fix, fix === 1 ? 'fix' : 'fixes', '#da7210', 'right', .45)}</div>${note(d.types.mixed ? 'Based on commit labels such as "feat" and "fix".' : 'Based on "feat" and "fix" commit labels.', 1.1, 'margin-top:4cqw')}`;
   } },
 
   { id: 'Work with AI', bg: '#dbbffd', fg: '#101411', via: 'grow', energy: 3, when: d => !d.ai || d.ai.n < 5 ? 'Fewer than 5 commits name an AI co-author.' : '', html(d) {
@@ -281,24 +282,27 @@ const SLIDES = [
   } },
 
   { id: 'Pull requests', bg: '#0a241b', fg: '#bfffd1', via: 'up', energy: 5, when: d => d.prs.opened < 3 ? 'There are fewer than 3 pull requests.' : '', html(d) {
-    const { opened, merged, open, best } = d.prs, u = unitFor(opened, 500), m = Math.round(merged / u), all = Math.round(opened / u);
+    const { opened, merged, open, best } = d.prs, u = unitFor(opened, 500), all = Math.round(opened / u), m = merged === opened ? all : between(Math.round(merged / u), 1, all - 1);
+    const notes = [merged && merged < opened && 'Bright squares are merged.', !merged && open && `${open === opened ? 'All' : num(open)} of them ${open === 1 ? 'is' : 'are'} still open.`, best && best.n > 2 && `Most in one day: ${best.n}, on ${dateText(new Date(best.date + 'T00:00'))}.`].filter(Boolean).join(' ');
+    const end = notes && note(notes, 1.1, 'margin-top:4cqw');
     if (!merged) return `${number(opened, fit(num(opened), 30), 'slam')}${title('pull requests opened.', { size: 7.6, delay: .3 })}${air('steps', ['#08572b', '#5fed83', '#1a7a45'])}
-    ${picture(block(all, 84, 62, () => '#5fed83', { maxCell: 8, way: 'down', delay: .3, time: 1 }))}${note(`${unitText(u, 'pull request')}${open ? ` ${open === opened ? 'All' : num(open)} of them ${open === 1 ? 'is' : 'are'} still open.` : ''}`, 1.1, 'margin-top:4cqw')}`;
+    ${picture(block(all, 84, 62, () => '#5fed83', { maxCell: 8, way: 'down', delay: .3, time: 1 }))}${end}`;
     return `${number(merged, fit(num(merged), 30), 'slam')}${title(`of your ${num(opened)} pull requests ${merged === 1 ? 'was' : 'were'} merged.`, { size: 7.6, delay: .3 })}${air('steps', ['#08572b', '#5fed83', '#1a7a45'])}
-    ${picture(`<div class="over">${block(all, 84, 62, () => '#08572b', { maxCell: 8, way: 'left', delay: .15, time: .6 })}<div>${block(all, 84, 62, i => i < m && '#5fed83', { maxCell: 8, way: 'down', delay: .6, time: 1 })}</div></div>`)}${note(`${unitText(u, 'pull request')} Bright ones are merged.${best && best.n > 2 ? ` Most in one day: ${best.n}, on ${dateText(new Date(best.date + 'T00:00'))}.` : ''}`, 1.1, 'margin-top:4cqw')}`;
+    ${picture(`<div class="over">${block(all, 84, 62, () => '#08572b', { maxCell: 8, way: 'left', delay: .15, time: .6 })}<div>${block(all, 84, 62, i => i < m && '#5fed83', { maxCell: 8, way: 'down', delay: .6, time: 1 })}</div></div>`)}${end}`;
   } },
 
   { id: 'Reviews', bg: '#da7210', fg: '#000000', via: 'side', energy: 4, when: d => d.reviews.n < 3 ? 'There are fewer than 3 reviews.' : '', html(d) {
-    const { n, people } = d.reviews, u = unitFor(n, 500), owner = people.flatMap((c, i) => Array(c).fill(i)).filter((_, i) => i % u === 0);
-    const turn = owner.reduce((t, person, i) => [...t, i && person !== owner[i - 1] ? 1 - t[i - 1] : t[i - 1] ?? 0], []);
-    return `${title(`You reviewed work from ${people.length === 1 ? 'one person' : `${num(people.length)} people`}.`, { how: 'from-side' })}${air('loose', ['#ffffff', '#000000', '#f0964a'])}${picture(block(owner.length, 84, 62, i => ['#000000', '#ffffff'][turn[i]], { maxCell: 10, way: 'right', time: 1.1 }))}
-    <div style="margin-top:5cqw">${number(n, fit(num(n), 18), 'pop', .4)}${note(`pull requests reviewed. ${unitText(u, 'pull request')}${people.length > 1 ? ' The colour changes when the person changes.' : ''}`, .9, 'margin-top:1cqw')}</div>`;
+    const { n, people } = d.reviews, all = Math.round(n / unitFor(n, 500)), others = people.length - 1;
+    const top = others && people[0] > people[1] ? between(Math.round(people[0] / n * all), 1, all - 1) : 0;
+    return `${title(`You reviewed work from ${others ? `${num(people.length)} people` : 'one person'}.`, { how: 'from-side' })}${air('loose', ['#ffffff', '#000000', '#f0964a'])}${picture(block(all, 84, 56, i => i < top ? '#ffffff' : '#000000', { maxCell: 10, way: 'right', time: 1.1 }))}
+    <div style="margin-top:4cqw">${number(n, fit(num(n), 18), 'pop', .4)}${note('pull requests reviewed', .7, 'font-weight:700;font-size:5cqw')}</div>
+    ${top ? key('#ffffff', `${num(people[0])} for one person`, .9) + key('#000000', `${num(n - people[0])} for ${others === 1 ? 'the other person' : `the other ${num(others)} people`}`, 1.1) : ''}`;
   } },
 
   { id: 'Closest teammate', bg: '#ffaba8', fg: '#101411', via: 'fade', energy: 2, when: d => !d.mate || Math.min(d.mate.you, d.mate.them) < 3 ? 'Nobody exchanged 3 or more reviews with this account.' : '', html(d) {
     const { you, them } = d.mate, u = unitFor(Math.max(you, them), 250), name = d.mate.login ? '@' + d.mate.login : 'a teammate';
-    const side = (n, label, c, delay) => `<div class="col">${picture(block(Math.max(1, Math.round(n / u)), 40, 74, () => c, { maxCell: 4, delay, time: .8 }))}${number(n, fit(num(n), 13, 40), 'pop', delay + .3)}${note(label, delay + .4)}</div>`;
-    return `${title('You and', { size: 7, how: 'from-left' })}${title(esc(name), { size: Math.max(6, fit(name, 13)), how: 'from-side', delay: .2 })}${air('still', ['#ff8d88', '#b3131b', '#ff8d88'])}<div class="two">${side(you, 'of theirs, reviewed by you', '#101411', .25)}${side(them, 'of yours, reviewed by them', '#b3131b', .45)}</div>${note(unitText(u, 'pull request'), 1.1, 'margin-top:4cqw')}`;
+    const side = (n, label, c, delay) => `<div class="col">${picture(block(Math.max(1, Math.round(n / u)), 40, 74, () => c, { maxCell: 4, delay, time: .8, most: Math.round(Math.max(you, them) / u) }))}${number(n, fit(num(n), 13, 40), 'pop', delay + .3)}${note(label, delay + .4)}</div>`;
+    return `${title('You and', { size: 7, how: 'from-left' })}${title(esc(name), { size: Math.max(6, fit(name, 13)), how: 'from-side', delay: .2 })}${air('still', ['#ff8d88', '#b3131b', '#ff8d88'])}<div class="two">${side(you, 'you reviewed<br>for them', '#101411', .25)}${side(them, 'they reviewed<br>for you', '#b3131b', .45)}</div>${note('These are pull requests you reviewed for each other.', 1.1, 'margin-top:4cqw')}`;
   } },
 
   { id: 'Personality', label: '', bg: '#0a241b', fg: '#bfffd1', later: '#0a241b', via: 'fade', energy: 5, html(d) {
