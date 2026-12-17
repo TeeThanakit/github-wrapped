@@ -35,7 +35,7 @@ A command reads the signed-in person's GitHub activity for one year and writes o
 
 ## Options
 
-- `--hide-names`: replaces private repository names and the teammate name. Use it when the person wants to send the whole page to someone. The file name then ends with `-no-names.html`, and the full page stays.
+- `--hide-names`: replaces private repository names and the teammate name. Use it when the person asks for a page without names. The file name then ends with `-no-names.html`, and the full page stays.
 - `--out <folder>`: output folder. The default is `~/github-wrapped`.
 - `--no-open`: does not open the browser.
 - `--fresh`: ignores saved progress.
@@ -43,3 +43,5 @@ A command reads the signed-in person's GitHub activity for one year and writes o
 ## Privacy
 
 The page can show private repository names and a teammate's username. The share card never shows them, so it is safe to post. The command works only for the signed-in account. It cannot read another person's year.
+
+The page stays on the person's computer. Do not upload or publish it unless they ask. If they ask, follow [DEPLOY.md](DEPLOY.md).

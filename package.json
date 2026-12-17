@@ -10,7 +10,7 @@
   "author": "TeeThanakit",
   "type": "module",
   "bin": { "github-wrapped": "scripts/wrapped.mjs" },
-  "files": ["scripts", "assets", "SKILL.md"],
+  "files": ["scripts", "assets", "SKILL.md", "DEPLOY.md"],
   "engines": { "node": ">=18.3" },
   "scripts": { "test": "node --test" }
 }

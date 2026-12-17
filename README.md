@@ -36,6 +36,20 @@ It usually takes a short time. A busy year takes longer, because GitHub limits f
 Read https://github.com/TeeThanakit/github-wrapped and make my GitHub Wrapped.
 ```
 
+### With or without names
+
+**Default: with names.** Your page shows the real names. To hide them, add `--hide-names`, or ask your agent to make it "without names".
+
+| | With names (default) | With `--hide-names` |
+|---|---|---|
+| Private repositories | Real names | "Private repository 1" |
+| Closest teammate | Their username | "a teammate" |
+| Public repositories, your username and your numbers | Shown | Shown |
+
+The share card never shows repository or teammate names.
+
+Your page stays on your computer. The tool uploads nothing. If you want to put it online, follow [DEPLOY.md](DEPLOY.md).
+
 ## What you get
 
 All pictures here use invented data. Your story shows your own numbers.
@@ -140,7 +154,7 @@ For another agent, clone it into the skills folder of that agent. To update, run
 
 - The tool uses your own GitHub CLI sign-in. It never asks for a password or token.
 - It reads only your own account: the one that is active in the GitHub CLI. `gh auth status` shows the account, and `gh auth switch` changes it. If the environment variable `GH_TOKEN` or `GITHUB_TOKEN` is set, the tool uses that token in its place.
-- The page can show private repository names and a teammate's username. Use `--hide-names` before you send the page to someone.
+- The page can show private repository names and a teammate's username. If you do not want other people to see them, use `--hide-names` before you share the page.
 - The share card never shows those names.
 - The finished page makes no network requests. On Mac and Linux, only your user account can read the file.
 - If a run stops or cannot read everything, a file whose name starts with `.progress-` stays in the output folder. It contains private repository names and usernames. Share only the HTML file, not the folder.

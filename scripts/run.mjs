@@ -43,7 +43,7 @@ export async function run(argv, { today = new Date(), gh: call = runGh, wait = s
   if (!raw.failed && !progress.clear()) raw.notes.push(`Could not delete ${progressFile}. It can contain private names. Delete it yourself.`);
   if (progress.savedAt) raw.notes.push(`Some data was saved at ${isoDay(progress.savedAt)} ${progress.savedAt.toTimeString().slice(0, 5)}. To read everything again, add --fresh.`);
   raw.notes.forEach(note => log(`Note: ${note}`));
-  if (!options.hideNames) log('The page can show private repository and teammate names. The share card never does.');
+  if (!options.hideNames) log('The page can show private repository and teammate names. The share card never does. For a page without these names, add --hide-names.');
   print(file);
   if (options.open) open(file);
 }
