@@ -1,22 +1,23 @@
-const STEP = 60 / 102 / 4, SWING = STEP * .16, AHEAD = .3;
+const STEP = 60 / 112 / 4, AHEAD = .3;
 const hz = note => 440 * 2 ** ((note - 69) / 12);
 
-// Eight bars in D major: [bass, chord, lead as step, note and length]. The hit lands on bar 6, which is the home chord.
+// "Night Drive": eight bars in C major. Each bar is [bass, chord, lead as step, note and length]. The hit lands on bar 6, which is the home chord.
 const BARS = [
-  [43, [59, 62, 66, 69], [[0, 78, 3], [6, 76, 2], [10, 74, 4]]],
-  [45, [57, 61, 64, 66], [[0, 76, 3], [6, 73, 2], [10, 69, 4]]],
-  [47, [57, 62, 66, 69], [[0, 74, 3], [6, 76, 2], [8, 78, 2], [12, 81, 4]]],
-  [42, [57, 61, 64, 69], [[0, 81, 3], [6, 78, 2], [10, 76, 4]]],
-  [43, [59, 62, 67, 69], [[0, 78, 3], [6, 79, 2], [10, 78, 4]]],
-  [45, [57, 61, 64, 71], [[0, 76, 3], [6, 78, 2], [10, 76, 4]]],
-  [38, [57, 62, 66, 73], [[0, 74, 6], [8, 78, 2], [12, 74, 4]]],
-  [40, [59, 62, 67, 69], [[0, 71, 6], [10, 69, 4]]],
+  [45, [57, 60, 64, 69], [[0, 76, 3], [4, 74, 2], [6, 72, 4], [12, 69, 3]]],
+  [41, [57, 60, 65, 69], [[0, 72, 3], [4, 74, 2], [6, 76, 6]]],
+  [36, [55, 60, 64, 67], [[0, 79, 3], [4, 76, 2], [6, 74, 4], [12, 72, 3]]],
+  [43, [55, 59, 62, 67], [[0, 74, 6], [8, 71, 4]]],
+  [45, [57, 60, 64, 69], [[0, 76, 3], [4, 79, 2], [6, 81, 6]]],
+  [41, [57, 60, 65, 69], [[0, 79, 3], [4, 76, 2], [6, 72, 6]]],
+  [36, [55, 60, 64, 67], [[0, 76, 3], [4, 79, 2], [6, 84, 6]]],
+  [43, [55, 59, 62, 67], [[0, 83, 4], [6, 79, 2], [8, 74, 6]]],
 ];
 const HOME = 6;
 const LOUDNESS = [.5, .46, .6, .76, .9, 1.05];
-const MALLET = { 1: [0, 6, 11], 2: [0, 3, 6, 9, 12], 3: [0, 3, 6, 8, 11, 14], 4: [0, 3, 6, 8, 11, 14], 5: [0, 2, 3, 6, 8, 10, 11, 14] };
-const KICK = { 3: [0, 10], 4: [0, 7, 10], 5: [0, 4, 8, 12] };
-const BASS = { 2: [[0, 8]], 3: [[0, 5], [6, 3], [10, 4]], 4: [[0, 2], [3, 2], [6, 3], [10, 3]], 5: [[0, 2], [3, 2], [6, 2], [8, 2], [11, 2], [14, 2]] };
+const MALLET = { 1: [0, 4, 8, 12], 2: [0, 2, 4, 6, 8, 10, 12, 14], 3: [0, 2, 4, 6, 8, 10, 12, 14], 4: [0, 2, 3, 4, 6, 8, 10, 11, 12, 14], 5: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 15] };
+const KICK = { 3: [0, 8], 4: [0, 4, 8, 12], 5: [0, 4, 8, 12] };
+const EIGHTHS = [0, 2, 4, 6, 8, 10, 12, 14];
+const BASS = { 2: [[0, 8]], 3: EIGHTHS.map(i => [i, 2]), 4: EIGHTHS.map(i => [i, 2]), 5: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15].map(i => [i, 1]) };
 
 function createBand(ctx) {
   const gain = (value, to) => { const g = ctx.createGain(); g.gain.value = value; if (to) g.connect(to); return g; };
@@ -66,17 +67,17 @@ function createBand(ctx) {
   const mallet = (t, note, v = 1, to = mix) => {
     const body = envelope(t, .004, .13 * v, .42, to), knock = envelope(t, .002, .05 * v, .07, to);
     if (to === mix) body.connect(space);
-    tone('sine', hz(note), t, .43, body);
-    tone('sine', hz(note) * 3.93, t, .08, knock);
+    tone('triangle', hz(note), t, .43, body);
+    tone('sine', hz(note) * 2, t, .08, knock);
   };
   const lead = (t, note, length, v = 1) => {
     const out = envelope(t, .012, .05 * v, length + .12, mix);
     out.connect(space);
-    tone('square', hz(note), t, length + .14, filter('lowpass', 1900, out));
+    tone('sawtooth', hz(note), t, length + .14, filter('lowpass', 2600, out));
   };
   const bass = (t, note, length) => {
     const out = envelope(t, .008, .24, length, mix);
-    tone('triangle', hz(note), t, length, filter('lowpass', 620, out));
+    tone('sawtooth', hz(note), t, length, filter('lowpass', 780, out));
     tone('sine', hz(note), t, length, out);
   };
   const pad = (t, notes, length, bright, v = 1, to = mix) => {
@@ -98,29 +99,24 @@ function createBand(ctx) {
     tone('triangle', 390, t, .07, envelope(t, .001, .1, .06, mix));
   };
   const shaker = (t, v) => noise(t, .07, filter('highpass', 6200, envelope(t, .008, .075 * v, .05, mix)));
-  const stab = (t, notes) => {
-    const soft = filter('lowpass', 1500, envelope(t, .004, .05, .13, mix));
-    notes.slice(1).forEach(note => tone('square', hz(note), t, .14, soft));
-  };
 
-  function playStep(index, at, energy) {
-    const i = index % 16, [root, chord, phrase] = BARS[Math.floor(index / 16) % 8], t = at + (i % 2 ? SWING : 0);
+  function playStep(index, t, energy) {
+    const i = index % 16, [root, chord, phrase] = BARS[Math.floor(index / 16) % 8];
     if (i === 0) pad(t, chord, 16 * STEP, 500 + energy * 260);
     if (MALLET[energy].includes(i)) mallet(t, chord[(i * 2 + index / 16 | 0) % 4] + 12, i % 8 ? .6 : .9);
     if (energy === 5 && i % 4 === 2) mallet(t, chord[i / 2 % 4 | 0] + 24, .35);
-    BASS[energy]?.forEach(([from, length]) => { if (i === from) bass(t, root, length * STEP * .92); });
+    BASS[energy]?.forEach(([from, length]) => { if (i === from) bass(t, root + (i % 4 === 2 ? 12 : 0), length * STEP * .92); });
     if (KICK[energy]?.includes(i)) kick(t);
     if (energy >= 4 && (i === 4 || i === 12)) rim(t);
-    if (energy >= 3 && (i % 2 === 0 || energy === 5)) shaker(t, i % 4 === 2 ? 1 : .5);
+    if (energy >= 3 && (i % 4 === 2 || energy === 5)) shaker(t, i % 4 === 2 ? 1 : .5);
     if (energy >= 4) phrase.forEach(([from, note, length]) => { if (i === from) lead(t, note, length * STEP); });
-    if (energy === 5 && i % 4 === 2) stab(t, chord);
   }
 
   function hit(t, to) {
     kick(t, 1.15, .9, to);
-    pad(t, [50, 57, 62, 66, 69], 2, 2400, 1.5, to);
+    pad(t, [48, 55, 60, 64, 67], 2, 2400, 1.5, to);
     noise(t, 1.5, filter('highpass', 3200, envelope(t, .003, .1, 1.4, to)));
-    [74, 78, 81, 86, 90].forEach((note, i) => mallet(t + i * STEP / 2, note, 1, to));
+    [72, 76, 79, 84, 88].forEach((note, i) => mallet(t + i * STEP / 2, note, 1, to));
   }
 
   const state = { energy: 0, step: 0, at: 0, hitAt: Infinity, cue: null };
@@ -146,8 +142,8 @@ function createBand(ctx) {
       sweep.frequency.setValueAtTime(380, t);
       sweep.frequency.exponentialRampToValueAtTime(5200, end);
       noise(t, seconds, sweep);
-      pad(t, [45, 57, 62, 64], Math.max(.8, seconds - .5), 900, 1.4, to);
-      for (let i = 0; i < 18; i++) mallet(t + seconds * (1 - (1 - i / 18) ** 1.7) * .98, [69, 74, 76, 81][i % 4], .25 + i * .03, to);
+      pad(t, [43, 55, 60, 62], Math.max(.8, seconds - .5), 900, 1.4, to);
+      for (let i = 0; i < 18; i++) mallet(t + seconds * (1 - (1 - i / 18) ** 1.7) * .98, [67, 72, 74, 79][i % 4], .25 + i * .03, to);
       setEnergy(t, 5, seconds / 2);
       state.hitAt = end;
     },
@@ -166,10 +162,10 @@ function createBand(ctx) {
       }
     },
     fade(t, to) { volume.gain.cancelScheduledValues(t); volume.gain.setTargetAtTime(to, t, .09); },
-    tap(t) { mallet(t, 81, .35); },
-    right(t) { [74, 78, 81, 86].forEach((note, i) => mallet(t + i * .075, note, .8)); },
-    wrong(t) { [66, 62].forEach((note, i) => mallet(t + i * .16, note, .8)); },
-    sparkle(t) { [78, 81, 85, 86, 90, 93].forEach((note, i) => mallet(t + i * .07, note, .55)); },
+    tap(t) { mallet(t, 79, .35); },
+    right(t) { [72, 76, 79, 84].forEach((note, i) => mallet(t + i * .075, note, .8)); },
+    wrong(t) { [64, 60].forEach((note, i) => mallet(t + i * .16, note, .8)); },
+    sparkle(t) { [76, 79, 83, 84, 88, 91].forEach((note, i) => mallet(t + i * .07, note, .55)); },
   };
 }
 

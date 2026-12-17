@@ -221,7 +221,7 @@ For screen readers, each change announces the slide number and the final text on
 
 ### Sound
 
-- Web Audio makes the music in the browser. It is our own piece: 102 beats per minute, D major, eight bars.
+- Web Audio makes the music in the browser. It is our own piece, "Night Drive": 112 beats per minute, C major, eight bars.
 - Each slide has an energy from 1 to 5. More energy adds bass, drums and a melody, and makes the music louder. Calm slides have less.
 - The music rises before the personality and has a hit at the reveal. There are small sounds for a tap, a correct answer, a wrong answer and the share slide.
 - Sound fades when it is muted, paused or continued.
